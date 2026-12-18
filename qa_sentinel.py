@@ -7,7 +7,7 @@ can be driven by a real model through OpenMinion, while every decision that
 gates a release stays reproducible and unit-tested without any API key.
 """
 from __future__ import annotations
-import argparse, hashlib, json, re, subprocess, sys
+import argparse, hashlib, json, os, re, subprocess, sys
 from dataclasses import dataclass, field
 
 BUG_WORDS={"crash","error","fails","fail","broken","regression","exception","timeout","leak","corrupt","panic"}
@@ -67,10 +67,20 @@ def report(rows)->str:
 
 class OpenMinionRunner:
     """Adapter over the OpenMinion 0.1 CLI. `run_fn` is injectable for tests."""
-    def __init__(self, run_fn=None, timeout=120):
+    def __init__(self, run_fn=None, timeout=120, config=None):
         self.timeout=timeout
-        self.run_fn=run_fn or (lambda prompt: subprocess.run(
-            ["openminion","run",prompt],capture_output=True,text=True,timeout=self.timeout,check=True).stdout)
+        # OpenMinion 0.1.27 resolves its config relative to the working
+        # directory (<cwd>/.openminion/agents.json) and exits 2 from any
+        # other folder, even when ~/.openminion/agents.json exists.
+        # Passing --config explicitly makes the adapter cwd-independent.
+        self.config=config or os.environ.get("OPENMINION_CONFIG") or os.path.expanduser("~/.openminion/agents.json")
+        def _run(prompt):
+            cmd=["openminion"]
+            if self.config and os.path.exists(self.config):
+                cmd+=["--config",self.config]
+            cmd+=["run",prompt]
+            return subprocess.run(cmd,capture_output=True,text=True,timeout=self.timeout,check=True).stdout
+        self.run_fn=run_fn or _run
     def explain(self, rows)->str:
         prompt=("You are QA Sentinel. Explain this triage result in 5 bullet points, "
                 "naming the release blockers first. Data: "+json.dumps(rows))
