@@ -1,0 +1,35 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Morning Market: an open agentic website</title>
+<style>body{font-family:system-ui;max-width:760px;margin:2rem auto;padding:0 1rem;line-height:1.5}
+#log{border:1px solid #ccc;border-radius:12px;padding:1rem;min-height:180px;white-space:pre-wrap}
+input,button{font:inherit;padding:.5rem} .row{display:flex;gap:.5rem;margin-top:.5rem}.row input{flex:1}</style>
+<h1>Morning Market</h1>
+<p>An open agentic website for the Cognizant Open Agentic Web Challenge. The agent
+network is published as data (<a href="morning_market.network.json">network</a>,
+<a href="agent-manifest.json">manifest</a>) and runs in your browser. Try:
+"What is vegan?", "How much is honey?", "Add mango to basket".</p>
+<div id="log"></div>
+<div class="row"><input id="q" placeholder="Ask the market guide"><button id="send">Ask</button></div>
+<details><summary>AI model settings (bring your own key)</summary>
+<p>Optional. Your key stays in this browser tab and is sent only to the router you enter.</p>
+<div class="row"><input id="router" placeholder="Router base URL, e.g. https://api.example.com/v1"></div>
+<div class="row"><input id="model" placeholder="Model name"><input id="key" type="password" placeholder="API key"></div>
+</details>
+<script type="module">
+import {createRuntime} from "./runtime.mjs";
+const net=await (await fetch("morning_market.network.json")).json();
+const rt=createRuntime(net); const log=document.querySelector("#log");
+let pending=null;
+async function ask(){const q=document.querySelector("#q").value.trim(); if(!q)return;
+  log.textContent+="\nYou: "+q;
+  if(pending && /^yes|confirm/i.test(q)){const s=rt.confirmAdd(pending);pending=null;
+    log.textContent+=`\nGuide: Added. Basket total $${s.total}.`;return;}
+  const router=document.querySelector("#router").value,model=document.querySelector("#model").value,key=document.querySelector("#key").value;
+  try{ if(router&&model&&key){log.textContent+="\nGuide: "+await rt.askBYOK(q,{routerUrl:router,model,key});}
+    else{const a=rt.ask(q); pending=a.needsConfirmation?.id||null;
+      log.textContent+=`\nGuide (${a.agent}): ${a.answer}`;} }
+  catch(e){log.textContent+="\nGuide: "+e.message;} }
+document.querySelector("#send").onclick=ask;
+document.querySelector("#q").onkeydown=e=>{if(e.key==="Enter")ask()};
+log.textContent="Guide: Morning! Ask about stock, prices, or vegan and gluten-free options.";
+</script>

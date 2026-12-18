@@ -1,0 +1,23 @@
+import test from "node:test"; import assert from "node:assert";
+import {readFileSync} from "node:fs";
+import {createRuntime,validateNetwork} from "./runtime.mjs";
+const net=JSON.parse(readFileSync(new URL("./morning_market.network.json",import.meta.url)));
+const manifest=JSON.parse(readFileSync(new URL("./agent-manifest.json",import.meta.url)));
+test("network validates and manifest points at it",()=>{assert.equal(validateNetwork(net),true);
+  assert.equal(manifest.networks[0].hocon,"morning_market.network.json");});
+test("invalid network rejected",()=>assert.throws(()=>validateNetwork({metadata:{},tools:[]}),/front_man/));
+test("vegan answer is grounded in stock",()=>{const r=createRuntime(net);
+  assert.match(r.ask("What is vegan?").answer,/Mango/);});
+test("write action needs confirmation",()=>{const r=createRuntime(net);
+  const a=r.ask("add mango to basket"); assert.equal(a.needsConfirmation.id,"mango");
+  assert.throws(()=>r.actions.add_to_basket({id:"mango"}),/confirmation/);
+  assert.equal(r.confirmAdd("mango").total,2.5);});
+test("execution limit enforced",()=>{const r=createRuntime(net,{maxSteps:1}); r.ask("hi");
+  assert.throws(()=>r.ask("hi again"),/limit/);});
+test("BYOK key goes only to chosen router",async()=>{const r=createRuntime(net); let seen;
+  const out=await r.askBYOK("hi",{routerUrl:"https://router.example/v1",model:"m",key:"secret",
+    fetchFn:async(url,opts)=>{seen={url,auth:opts.headers.authorization};
+      return {ok:true,json:async()=>({choices:[{message:{content:"hello"}}]})};}});
+  assert.equal(out,"hello"); assert.match(seen.url,/router\.example/); assert.equal(seen.auth,"Bearer secret");});
+test("BYOK missing key fails closed",async()=>{const r=createRuntime(net);
+  await assert.rejects(()=>r.askBYOK("hi",{routerUrl:"https://x",model:"m"}),/required/);});

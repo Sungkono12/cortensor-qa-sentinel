@@ -1,0 +1,9 @@
+{"metadata":{"name":"morning_market","description":"Morning Market stall guide agent network","front_man":"market_guide"},
+ "tools":[
+  {"name":"market_guide","function":{"description":"Front agent: answers market questions by delegating"},
+   "instructions":"Answer only from tool results. Delegate stock questions to stock_agent and price questions to price_agent. Say plainly what the market cannot do.",
+   "tools":["stock_agent","price_agent","get_market_state","add_to_basket"]},
+  {"name":"stock_agent","function":{"description":"Knows stall stock and allergens"},
+   "instructions":"Use get_market_state. Never invent stock.","tools":["get_market_state"]},
+  {"name":"price_agent","function":{"description":"Knows prices and basket totals"},
+   "instructions":"Use get_market_state and add_to_basket only after user confirmation.","tools":["get_market_state","add_to_basket"]}]}

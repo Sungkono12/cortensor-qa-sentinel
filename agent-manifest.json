@@ -1,0 +1,6 @@
+{"version":1,"site":"Morning Market","networks":[{"name":"morning_market","front_man":"market_guide","hocon":"morning_market.network.json"}],
+ "inference":{"mode":"byok","protocol":"openai-compatible","note":"Visitor supplies router URL, model and key; key stays in the browser and is sent only to that router."},
+ "peer_policy":{"default":"deny","consent":"required-before-contact"},
+ "actions":{"agentTools":[
+   {"name":"get_market_state","effect":"read","description":"Read stalls, stock, prices, basket"},
+   {"name":"add_to_basket","effect":"write","description":"Add an item to the demo basket after confirmation"}]}}
