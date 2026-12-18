@@ -1,0 +1,31 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rune Brawl Mini</title>
+<style>body{font-family:system-ui;text-align:center;background:#191024;color:#fff;margin:1rem}
+canvas{background:linear-gradient(#2a1a44,#191024);border-radius:16px;max-width:96vw}
+button{font:inherit;padding:.5rem 1.2rem}</style>
+<h1>Rune Brawl Mini</h1>
+<p>Best of three rounds vs the AI. Move: A/D or arrows. Jab: J. Heavy: K. Rune blast: L. Block: S or Down.</p>
+<canvas id="c" width="640" height="360"></canvas>
+<p id="hud"></p><button id="start">Start / restart</button>
+<script type="module">
+import {createMatch} from "./fighter.mjs";
+const cv=document.querySelector("#c"),ctx=cv.getContext("2d"),hud=document.querySelector("#hud");
+let match=createMatch(),keys={},running=false;
+addEventListener("keydown",e=>keys[e.key.toLowerCase()]=true);
+addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
+function drawF(f,color){ctx.fillStyle=color;ctx.fillRect(f.x-22,210,44,90);
+  ctx.fillStyle="#fff";ctx.font="16px system-ui";ctx.fillText(f.name,f.x-20,200);
+  ctx.fillStyle="#e33";ctx.fillRect(f.x-40,170,80,8);
+  ctx.fillStyle="#4e4";ctx.fillRect(f.x-40,170,80*f.hp/100,8);
+  ctx.fillStyle="#48f";ctx.fillRect(f.x-40,182,80*f.stamina/100,5);
+  if(f.blocking){ctx.strokeStyle="#ff0";ctx.strokeRect(f.x-28,205,56,100);}}
+function frame(){ if(!running)return;
+  const move=keys.j?"jab":keys.k?"heavy":keys.l?"rune":null;
+  const s=match.tick({left:keys.a||keys.arrowleft,right:keys.d||keys.arrowright,
+    block:keys.s||keys.arrowdown,move});
+  ctx.clearRect(0,0,640,360); drawF(s.a,"#7c4dff"); drawF(s.b,"#ff7043");
+  hud.textContent=`Round ${s.round} · Runa ${s.a.hp} HP (${s.a.wins} wins) · Kael ${s.b.hp} HP (${s.b.wins} wins)`+
+    (s.over?` · ${s.winner} wins the match.`:"");
+  if(!s.over) requestAnimationFrame(frame); else running=false; }
+document.querySelector("#start").onclick=()=>{match=createMatch();running=true;requestAnimationFrame(frame);};
+</script>
