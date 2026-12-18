@@ -1,0 +1,28 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Proof Vault for Parano1d</title>
+<style>body{font-family:system-ui;max-width:760px;margin:2rem auto;padding:0 1rem;line-height:1.5}
+pre{background:#111;color:#d7ffd7;padding:1rem;border-radius:12px;overflow:auto}
+button{font:inherit;padding:.5rem 1rem;margin:.25rem}</style>
+<h1>Proof Vault</h1>
+<p>Timelocked, budget-capped delegation with hash-chained receipts, modelled on
+Parano1d proof-native rights: value carries the rules for how it may be spent,
+and anyone can replay the receipts to verify the vault. Prototype for the
+BEYONDQUANTUM Parano1d Global Hackathon; no real assets move here.</p>
+<button id="run">Run demo scenario</button>
+<pre id="out">Press run.</pre>
+<script type="module">
+import {createVault} from "./vault.mjs";
+// Demo fingerprint only; production wiring injects SHA-256 / Parano1d proofs.
+const hashFn=s=>{let h=5381;for(const c of s)h=((h<<5)+h+c.charCodeAt(0))>>>0;return h.toString(16).padStart(8,"0");};
+document.querySelector("#run").onclick=()=>{
+  let t=1000; const v=createVault({owner:"alice",hashFn,now:()=>t});
+  const lines=[]; const show=(label,r)=>lines.push(label+" receipt #"+r.seq+" hash "+r.hash);
+  show("deposit 100",v.deposit(100));
+  show("delegate bob cap 30 unlock t=2000",v.delegate({to:"bob",cap:30,unlockAt:2000}));
+  try{v.spend({by:"bob",amount:10});}catch(e){lines.push("early spend blocked: "+e.message);}
+  t=2500; show("bob spends 25",v.spend({by:"bob",amount:25}));
+  try{v.spend({by:"bob",amount:10});}catch(e){lines.push("over-cap spend blocked: "+e.message);}
+  show("revoke bob",v.revoke("bob"));
+  lines.push("balance "+v.state().balance+"  chain verifies: "+v.verify());
+  document.querySelector("#out").textContent=lines.join("\n");};
+</script>
