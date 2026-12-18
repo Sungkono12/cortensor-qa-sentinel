@@ -1,0 +1,29 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jingle Bell Rally</title>
+<style>body{font-family:system-ui;text-align:center;background:#0d2137;color:#fff;margin:1rem}
+canvas{background:linear-gradient(#123a5e,#0d2137);border-radius:16px;max-width:96vw}
+button{font:inherit;padding:.5rem 1.2rem}</style>
+<h1>Jingle Bell Rally</h1>
+<p>Catch bells, gifts and stars. Dodge the coal. Arrow keys, A/D, or move the mouse. 60 seconds.</p>
+<canvas id="c" width="640" height="420"></canvas>
+<p id="hud"></p><button id="start">Start</button>
+<script type="module">
+import {createGame,KINDS} from "./game.mjs";
+const cv=document.querySelector("#c"),ctx=cv.getContext("2d"),hud=document.querySelector("#hud");
+const emoji={bell:"🔔",gift:"🎁",star:"⭐",coal:"🪨"};
+let game=createGame({seed:Date.now()%100000}),keys={},mouseX=null,last=0,running=false;
+addEventListener("keydown",e=>keys[e.key]=true); addEventListener("keyup",e=>keys[e.key]=false);
+cv.onmousemove=e=>{const r=cv.getBoundingClientRect();mouseX=(e.clientX-r.left)*640/r.width;};
+function frame(t){ if(!running)return; const dt=Math.min(50,t-last||16); last=t;
+  let move=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0);
+  if(mouseX!==null) game.state.playerX=mouseX;
+  const s=game.tick(dt,move);
+  ctx.clearRect(0,0,640,420); ctx.font="28px serif";
+  for(const it of s.items) ctx.fillText(emoji[it.kind],it.x-14,it.y);
+  ctx.fillText("🧺",s.playerX-18,404);
+  hud.textContent=`Score ${s.score} · Combo x${s.combo} · Caught ${s.caught} · Time ${Math.ceil(s.timeLeft/1000)}s`+
+    (s.over?` · Game over. Best combo x${s.bestCombo}.`:"");
+  if(!s.over) requestAnimationFrame(frame); else running=false; }
+document.querySelector("#start").onclick=()=>{game=createGame({seed:Date.now()%100000});
+  running=true;last=performance.now();requestAnimationFrame(frame);};
+</script>

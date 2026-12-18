@@ -1,0 +1,18 @@
+import test from "node:test"; import assert from "node:assert";
+import {createGame} from "./game.mjs";
+test("seeded spawns are deterministic",()=>{const a=createGame({seed:7}),b=createGame({seed:7});
+  a.spawn();b.spawn(); assert.deepEqual(a.state.items,b.state.items);});
+test("catching scores and builds combo",()=>{const g=createGame({seed:1});
+  g.state.items.push({kind:"gift",x:g.state.playerX,y:400,vy:0});
+  g.tick(16); assert.equal(g.state.caught,1); assert.ok(g.state.score>=25);});
+test("coal breaks combo and costs points",()=>{const g=createGame({seed:1});
+  g.state.score=50;g.state.combo=4;
+  g.state.items.push({kind:"coal",x:g.state.playerX,y:400,vy:0});
+  g.tick(16); assert.equal(g.state.combo,0); assert.equal(g.state.score,35);});
+test("missing a gift resets combo",()=>{const g=createGame({seed:1});
+  g.state.combo=3; g.state.items.push({kind:"bell",x:0,y:500,vy:0});
+  g.tick(16); assert.equal(g.state.missed,1); assert.equal(g.state.combo,0);});
+test("timer ends the game",()=>{const g=createGame({durationMs:100});
+  g.tick(200); assert.equal(g.state.over,true); assert.equal(g.state.timeLeft,0);});
+test("player stays in bounds",()=>{const g=createGame({}); g.tick(16,-100);
+  assert.ok(g.state.playerX>=30);});
